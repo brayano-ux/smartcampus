@@ -15,7 +15,7 @@ services:
     name: smartcampus-auth
     runtime: docker
     plan: pro
-    region: frankfurt
+    region: ohio             # proche de Neon (us-east-2)
     dockerContext: ./keycloak
     dockerfilePath: ./keycloak/Dockerfile
     healthCheckPath: /realms/smartcampus
@@ -49,7 +49,7 @@ services:
     name: smartcampus
     runtime: docker
     plan: pro
-    region: frankfurt
+    region: ohio             # proche de Neon (us-east-2)
     dockerContext: .
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
