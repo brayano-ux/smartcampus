@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nouvelle connexion à votre compte</title>
+</head>
+<body style="margin:0;padding:0;background:#ffffff;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0D47A1;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;border:1px solid #E3F2FD;border-radius:12px;overflow:hidden;">
+<tr><td style="background:#4FA9E8;padding:24px 32px;">
+<div style="font-size:24px;font-weight:700;color:#ffffff;letter-spacing:.5px;">&#127891; SmartCampus</div>
+<div style="font-size:14px;color:#E3F2FD;margin-top:4px;">Gestion de la vie universitaire</div>
+</td></tr>
+<tr><td style="background:#E3F2FD;padding:14px 32px;font-size:18px;font-weight:600;color:#0D47A1;">Nouvelle connexion à votre compte</td></tr>
+<tr><td style="padding:28px 32px;font-size:15px;line-height:1.6;color:#0D47A1;">
+<p>Bonjour <strong>{{firstName}}</strong>,</p>
+<p>Une nouvelle connexion à votre compte SmartCampus vient d'être détectée :</p>
+<table role="presentation" cellspacing="0" cellpadding="8" style="width:100%;border-collapse:collapse;background:#E3F2FD;border-radius:8px;">
+<tr><td style="font-weight:600;width:140px;">Date</td><td>{{date}}</td></tr>
+<tr><td style="font-weight:600;">Heure</td><td>{{time}} ({{timezone}})</td></tr>
+<tr><td style="font-weight:600;">Adresse IP</td><td>{{ip}}</td></tr>
+<tr><td style="font-weight:600;">Appareil</td><td style="word-break:break-all;">{{userAgent}}</td></tr>
+</table>
+<p style="margin-top:20px;">Si c'était bien vous, vous n'avez rien à faire.</p>
+<p><strong>Si ce n'était pas vous, changez votre mot de passe</strong> immédiatement et prévenez l'administration.</p>
+<p style="text-align:center;margin:28px 0;"><a href="{{securityUrl}}" style="background:#4FA9E8;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:600;display:inline-block;">Changer mon mot de passe</a></p>
+</td></tr>
+<tr><td style="background:#E3F2FD;padding:16px 32px;font-size:12px;color:#0D47A1;text-align:center;">
+Cet e-mail vous a été envoyé automatiquement par SmartCampus, merci de ne pas y répondre.<br>
+&copy; {{year}} SmartCampus &middot; <a href="{{frontendUrl}}" style="color:#0D47A1;">{{frontendUrl}}</a>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

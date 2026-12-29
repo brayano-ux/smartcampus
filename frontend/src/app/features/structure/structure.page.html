@@ -1,0 +1,113 @@
+<app-page-header title="Structure académique" subtitle="Organisation pédagogique du campus" icon="sitemap">
+  <button type="button" class="btn btn-primary" (click)="open()"><fa-icon icon="plus" /> Ajouter : {{ entity().singular }}</button>
+</app-page-header>
+
+<div class="tabs" role="tablist">
+  @for (e of entities; track e.key) {
+    <button type="button" role="tab" [class.active]="tab() === e.key" [attr.aria-selected]="tab() === e.key" (click)="select(e.key)">
+      <fa-icon [icon]="e.icon" /> {{ e.label }}
+    </button>
+  }
+</div>
+
+<section class="card flush">
+  <div class="card-header">
+    <h2><span class="card-icon"><fa-icon [icon]="entity().icon" /></span> {{ entity().label }} <span class="badge neutral">{{ rows().length }}</span></h2>
+    <div class="input-icon">
+      <fa-icon icon="magnifying-glass" />
+      <input class="input input-sm" placeholder="Filtrer…" [ngModel]="query()" (ngModelChange)="query.set($event)" aria-label="Filtrer" />
+    </div>
+  </div>
+
+  @if (loading()) {
+    <app-loading />
+  } @else if (!filtered().length) {
+    <app-empty-state [icon]="entity().icon" [title]="'Aucun élément : ' + entity().label.toLowerCase()" message="Commencez par en ajouter un.">
+      <button type="button" class="btn btn-primary mt-1" (click)="open()"><fa-icon icon="plus" /> Ajouter</button>
+    </app-empty-state>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            @for (c of entity().columns; track c.key) {
+              <th>{{ c.label }}</th>
+            }
+            @if (tab() === 'years') {
+              <th>Statut</th>
+            }
+            <th class="actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of filtered(); track row.id) {
+            <tr>
+              @for (c of entity().columns; track c.key; let first = $first) {
+                <td [class.mono]="c.mono" [class.fw-600]="first">{{ cell(row, c) }}</td>
+              }
+              @if (tab() === 'years') {
+                <td>
+                  @if (row['current']) {
+                    <span class="badge success"><fa-icon icon="star" /> Courante</span>
+                  } @else {
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="setCurrent(row)"><fa-icon icon="star" /> Définir comme courante</button>
+                  }
+                </td>
+              }
+              <td class="actions">
+                <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="open(row)" aria-label="Modifier"><fa-icon icon="pen-to-square" /></button>
+                <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" (click)="remove(row)" aria-label="Supprimer"><fa-icon icon="trash" /></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+<app-modal
+  [open]="modalOpen()"
+  [title]="(editing() ? 'Modifier : ' : 'Ajouter : ') + entity().singular"
+  [icon]="entity().icon"
+  (closed)="modalOpen.set(false)"
+>
+  @if (modalOpen()) {
+  <form id="structure-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="form-grid">
+      @for (f of entity().fields; track f.key) {
+        <div class="field" [class.full]="f.full || f.type === 'textarea'">
+          <label [for]="'sf-' + f.key">{{ f.label }} @if (f.required) {<span class="req">*</span>}</label>
+          @switch (f.type) {
+            @case ('select') {
+              <select [id]="'sf-' + f.key" class="select" [formControlName]="f.key">
+                <option [ngValue]="null" [disabled]="!f.nullable">{{ f.nullable ? '— Aucun —' : 'Sélectionner…' }}</option>
+                @for (o of f.options!(); track o.value) {
+                  <option [ngValue]="o.value">{{ o.label }}</option>
+                }
+              </select>
+            }
+            @case ('textarea') {
+              <textarea [id]="'sf-' + f.key" class="textarea" [formControlName]="f.key"></textarea>
+            }
+            @case ('number') {
+              <input [id]="'sf-' + f.key" type="number" class="input" [formControlName]="f.key" [min]="f.min ?? null" [max]="f.max ?? null" step="any" />
+            }
+            @case ('date') {
+              <input [id]="'sf-' + f.key" type="date" class="input" [formControlName]="f.key" />
+            }
+            @default {
+              <input [id]="'sf-' + f.key" class="input" [formControlName]="f.key" [placeholder]="f.placeholder ?? ''" />
+            }
+          }
+          <app-field-error [control]="form.controls[f.key]" />
+        </div>
+      }
+    </div>
+  </form>
+  }
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="modalOpen.set(false)">Annuler</button>
+    <button type="submit" form="structure-form" class="btn btn-primary" [disabled]="saving()"><fa-icon icon="floppy-disk" /> Enregistrer</button>
+  </ng-container>
+</app-modal>

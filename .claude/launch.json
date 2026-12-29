@@ -1,0 +1,22 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "C:\\Users\\PC\\.jdks\\temurin-21.0.12.1\\bin\\java.exe",
+      "runtimeArgs": [
+        "-Dspring.profiles.active=dev",
+        "-DDB_URL=jdbc:postgresql://localhost:5433/smartcampus",
+        "-jar",
+        "backend/target/smartcampus-api-1.0.0-SNAPSHOT.jar"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "start"],
+      "port": 4200
+    }
+  ]
+}

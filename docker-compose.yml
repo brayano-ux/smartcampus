@@ -1,0 +1,112 @@
+# =============================================================================
+#  SmartCampus — environnement de développement local complet
+#    docker compose up -d --build
+#  Frontend  : http://localhost:4200
+#  API       : http://localhost:8080/api   (Swagger : /swagger-ui.html)
+#  Keycloak  : http://localhost:8180       (console admin : admin / voir .env)
+#  Postgres  : localhost:5432
+# =============================================================================
+name: smartcampus
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: smartcampus-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: smartcampus
+      POSTGRES_USER: ${DB_USERNAME:-smartcampus}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-smartcampus}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/docker/init-keycloak-db.sql:/docker-entrypoint-initdb.d/01-init-keycloak-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d smartcampus"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    container_name: smartcampus-keycloak
+    command: ["start-dev", "--import-realm"]
+    restart: unless-stopped
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${DB_USERNAME:-smartcampus}
+      KC_DB_PASSWORD: ${DB_PASSWORD:-smartcampus}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-admin}
+      FRONTEND_URL: http://localhost:4200
+      KC_BACKEND_CLIENT_SECRET: ${KC_BACKEND_CLIENT_SECRET:-dev-backend-secret-change-me}
+      BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-no-reply@smartcampus.local}
+      BREVO_SMTP_LOGIN: ${BREVO_SMTP_LOGIN:-}
+      BREVO_SMTP_PASSWORD: ${BREVO_SMTP_PASSWORD:-}
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak/realm/smartcampus-realm.json:/opt/keycloak/data/import/smartcampus-realm.json:ro
+      - ./keycloak/dev/smartcampus-users-0.json:/opt/keycloak/data/import/smartcampus-users-0.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: smartcampus-backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:postgresql://postgres:5432/smartcampus
+      DB_USERNAME: ${DB_USERNAME:-smartcampus}
+      DB_PASSWORD: ${DB_PASSWORD:-smartcampus}
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/smartcampus
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/smartcampus/protocol/openid-connect/certs
+      KEYCLOAK_SERVER_URL: http://keycloak:8080
+      KEYCLOAK_REALM: smartcampus
+      KEYCLOAK_BACKEND_CLIENT_ID: smartcampus-backend
+      KEYCLOAK_BACKEND_CLIENT_SECRET: ${KC_BACKEND_CLIENT_SECRET:-dev-backend-secret-change-me}
+      CORS_ALLOWED_ORIGINS: http://localhost:4200
+      FRONTEND_URL: http://localhost:4200
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-no-reply@smartcampus.local}
+      BREVO_SENDER_NAME: SmartCampus
+      BREVO_SMTP_HOST: ${BREVO_SMTP_HOST:-}
+      BREVO_SMTP_PORT: ${BREVO_SMTP_PORT:-587}
+      BREVO_SMTP_LOGIN: ${BREVO_SMTP_LOGIN:-}
+      BREVO_SMTP_PASSWORD: ${BREVO_SMTP_PASSWORD:-}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: smartcampus-frontend
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

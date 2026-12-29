@@ -1,0 +1,59 @@
+// =============================================================================
+//  SmartCampus — jetons de design (bleu clair & blanc)
+// =============================================================================
+:root {
+  // Couleurs de marque
+  --sc-primary: #4fa9e8;
+  --sc-primary-hover: #3b97d9;
+  --sc-primary-strong: #1f7fc4; // texte bleu sur fond blanc (contraste AA)
+  --sc-on-primary: #06213f;
+  --sc-primary-tint: #e3f2fd;
+  --sc-primary-tint-2: #f0f8ff;
+  --sc-navy: #0d47a1;
+  --sc-ink: #1e3a5f;
+  --sc-ink-soft: #4a6380;
+  --sc-muted: #6b7f96;
+
+  // Surfaces
+  --sc-bg: #f4f9ff;
+  --sc-surface: #ffffff;
+  --sc-border: #dce8f5;
+  --sc-border-strong: #c4d7ec;
+
+  // États
+  --sc-success: #157347;
+  --sc-success-tint: #e6f6ee;
+  --sc-warning: #b26a00;
+  --sc-warning-tint: #fff4e0;
+  --sc-danger: #c62828;
+  --sc-danger-tint: #fdecec;
+  --sc-info: var(--sc-primary-strong);
+  --sc-info-tint: var(--sc-primary-tint);
+
+  // Typographie
+  --sc-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --sc-fs-xs: 0.75rem;
+  --sc-fs-sm: 0.875rem;
+  --sc-fs-md: 0.9375rem;
+  --sc-fs-lg: 1.125rem;
+  --sc-fs-xl: 1.5rem;
+  --sc-fs-2xl: 2rem;
+
+  // Formes
+  --sc-radius-sm: 6px;
+  --sc-radius: 10px;
+  --sc-radius-lg: 16px;
+  --sc-shadow-sm: 0 1px 2px rgba(13, 71, 161, 0.06);
+  --sc-shadow: 0 4px 16px rgba(13, 71, 161, 0.08);
+  --sc-shadow-lg: 0 12px 40px rgba(13, 71, 161, 0.16);
+  --sc-focus: 0 0 0 3px rgba(79, 169, 232, 0.45);
+
+  // Mise en page
+  --sc-sidebar-w: 260px;
+  --sc-topbar-h: 64px;
+  --sc-transition: 160ms ease;
+}
+
+$breakpoint-lg: 992px;
+$breakpoint-md: 768px;
+$breakpoint-sm: 576px;

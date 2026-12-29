@@ -1,0 +1,149 @@
+<app-page-header
+  title="Emploi du temps"
+  [subtitle]="manager ? 'Planification des créneaux par niveau, enseignant ou salle' : 'Votre semaine de cours'"
+  icon="calendar-week"
+>
+  @if (manager) {
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <fa-icon icon="calendar-plus" /> Nouveau créneau
+    </button>
+  }
+</app-page-header>
+
+@if (manager) {
+  <section class="card mb-2">
+    <div class="filters" style="margin-bottom: 0">
+      <div class="field grow">
+        <label for="f-level">Niveau</label>
+        <select id="f-level" class="select" [ngModel]="levelId()" (ngModelChange)="levelId.set($event); courses.set([]); search()">
+          <option [ngValue]="null">Tous les niveaux</option>
+          @for (l of levels(); track l.id) {
+            <option [ngValue]="l.id">{{ l.programName }} — {{ l.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-teacher">Enseignant</label>
+        <select id="f-teacher" class="select" [ngModel]="teacherId()" (ngModelChange)="teacherId.set($event); search()">
+          <option [ngValue]="null">Tous</option>
+          @for (t of teachers(); track t.id) {
+            <option [ngValue]="t.id">{{ t.lastName }} {{ t.firstName }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-room">Salle</label>
+        <select id="f-room" class="select" [ngModel]="roomId()" (ngModelChange)="roomId.set($event); search()">
+          <option [ngValue]="null">Toutes</option>
+          @for (r of rooms(); track r.id) {
+            <option [ngValue]="r.id">{{ r.code }} — {{ r.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </section>
+}
+
+<section class="card">
+  @if (loading()) {
+    <app-loading label="Chargement de l'emploi du temps…" />
+  } @else if (manager && !hasFilter()) {
+    <app-empty-state
+      icon="filter"
+      title="Choisissez un niveau, un enseignant ou une salle"
+      message="Sélectionnez un filtre pour afficher et modifier les créneaux correspondants."
+    />
+  } @else if (!slots().length) {
+    <app-empty-state
+      [icon]="['far', 'calendar']"
+      title="Aucun créneau"
+      [message]="manager ? 'Aucun créneau ne correspond à ces filtres. Ajoutez-en un.' : 'Votre emploi du temps n\'a pas encore été publié.'"
+    />
+  } @else {
+    <div class="row-between mb-2">
+      <span class="text-sm text-muted">
+        <fa-icon icon="clock" /> {{ slots().length }} créneau(x) · {{ totalHours() }} h par semaine
+      </span>
+      @if (manager) {
+        <span class="text-xs text-muted"><fa-icon icon="circle-info" /> Cliquez sur un créneau pour le modifier.</span>
+      }
+    </div>
+    <app-week-grid [slots]="slots()" [editable]="manager" (slotClick)="openEdit($event)" />
+  }
+</section>
+
+<app-modal
+  [open]="modalOpen()"
+  [title]="editing() ? 'Modifier le créneau' : 'Nouveau créneau'"
+  icon="calendar-plus"
+  (closed)="modalOpen.set(false)"
+>
+  <form [formGroup]="form" (ngSubmit)="save()" id="slot-form" novalidate>
+    @if (conflict()) {
+      <div class="alert danger mb-2" role="alert">
+        <fa-icon icon="triangle-exclamation" />
+        <div><strong>Conflit d'emploi du temps</strong><br />{{ conflict() }}</div>
+      </div>
+    }
+    <div class="form-grid">
+      <div class="field full">
+        <label for="s-course">Matière <span class="req">*</span></label>
+        <select id="s-course" class="select" formControlName="courseId">
+          <option [ngValue]="null" disabled>Sélectionner…</option>
+          @for (c of courses(); track c.id) {
+            <option [ngValue]="c.id">{{ c.code }} — {{ c.title }} ({{ c.levelName }})</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.courseId" />
+      </div>
+      <div class="field">
+        <label for="s-room">Salle <span class="req">*</span></label>
+        <select id="s-room" class="select" formControlName="roomId">
+          <option [ngValue]="null" disabled>Sélectionner…</option>
+          @for (r of rooms(); track r.id) {
+            <option [ngValue]="r.id">{{ r.code }} — {{ r.name }} ({{ r.capacity }} places)</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.roomId" />
+      </div>
+      <div class="field">
+        <label for="s-type">Type de séance <span class="req">*</span></label>
+        <select id="s-type" class="select" formControlName="sessionType">
+          @for (t of sessionTypes; track t) {
+            <option [ngValue]="t">{{ t }} — {{ t | label: 'sessionType' }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="s-day">Jour <span class="req">*</span></label>
+        <select id="s-day" class="select" formControlName="dayOfWeek">
+          @for (d of days; track d.value) {
+            <option [ngValue]="d.value">{{ d.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <div class="form-grid">
+          <div class="field">
+            <label for="s-start">Début <span class="req">*</span></label>
+            <input id="s-start" type="time" class="input" formControlName="startTime" step="900" />
+          </div>
+          <div class="field">
+            <label for="s-end">Fin <span class="req">*</span></label>
+            <input id="s-end" type="time" class="input" formControlName="endTime" step="900" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+  <ng-container modal-footer>
+    @if (editing()) {
+      <button type="button" class="btn btn-danger" (click)="remove()"><fa-icon icon="trash" /> Supprimer</button>
+      <span class="spacer"></span>
+    }
+    <button type="button" class="btn btn-secondary" (click)="modalOpen.set(false)">Annuler</button>
+    <button type="submit" form="slot-form" class="btn btn-primary" [disabled]="saving()">
+      <fa-icon icon="floppy-disk" /> Enregistrer
+    </button>
+  </ng-container>
+</app-modal>

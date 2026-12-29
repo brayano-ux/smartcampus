@@ -1,0 +1,152 @@
+# =============================================================================
+#  SmartCampus API — configuration (toutes les valeurs sensibles viennent de l'environnement)
+# =============================================================================
+spring:
+  application:
+    name: smartcampus-api
+  # Relais SMTP Brevo : utilisé pour les e-mails applicatifs quand BREVO_API_KEY est vide.
+  # Sans BREVO_SMTP_HOST, aucun client SMTP n'est créé (les e-mails sont seulement journalisés).
+  mail:
+    host: ${BREVO_SMTP_HOST:}
+    port: ${BREVO_SMTP_PORT:587}
+    username: ${BREVO_SMTP_LOGIN:}
+    password: ${BREVO_SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+  profiles:
+    default: dev
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/smartcampus}
+    username: ${DB_USERNAME:smartcampus}
+    password: ${DB_PASSWORD:smartcampus}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: 2
+      connection-timeout: 20000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        default_batch_fetch_size: 50
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+  web:
+    locale: fr
+    locale-resolver: fixed
+  jackson:
+    default-property-inclusion: always
+    serialization:
+      write-dates-as-timestamps: false
+    time-zone: UTC
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: framework
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  health:
+    # Le relais SMTP ne doit pas faire tomber le health check de Render.
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  info:
+    env:
+      enabled: false
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+  default-produces-media-type: application/json
+
+smartcampus:
+  frontend-url: ${FRONTEND_URL:http://localhost:4200}
+  cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+  timezone: ${APP_TIMEZONE:Africa/Douala}
+  keycloak:
+    server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8180}
+    realm: ${KEYCLOAK_REALM:smartcampus}
+    issuer-uri: ${KEYCLOAK_ISSUER_URI:${smartcampus.keycloak.server-url}/realms/${smartcampus.keycloak.realm}}
+    jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:${smartcampus.keycloak.issuer-uri}/protocol/openid-connect/certs}
+    backend-client-id: ${KEYCLOAK_BACKEND_CLIENT_ID:smartcampus-backend}
+    backend-client-secret: ${KEYCLOAK_BACKEND_CLIENT_SECRET:dev-backend-secret-change-me}
+    frontend-client-id: ${KEYCLOAK_FRONTEND_CLIENT_ID:smartcampus-frontend}
+  brevo:
+    api-key: ${BREVO_API_KEY:}
+    sender-email: ${BREVO_SENDER_EMAIL:no-reply@smartcampus.local}
+    sender-name: ${BREVO_SENDER_NAME:SmartCampus}
+
+logging:
+  level:
+    root: INFO
+    com.smartcampus: INFO
+    org.hibernate.SQL: WARN
+
+---
+# Développement local : migrations + données de démonstration
+spring:
+  config:
+    activate:
+      on-profile: dev
+    # Lancement hors Docker (java -jar / IDE) : lit le .env de la racine du projet s'il existe.
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed-dev
+logging:
+  level:
+    com.smartcampus: DEBUG
+
+---
+# Production (Render + Neon) : migrations uniquement, jamais de données de démo
+spring:
+  config:
+    activate:
+      on-profile: prod
+  flyway:
+    locations: classpath:db/migration
+  datasource:
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+springdoc:
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}

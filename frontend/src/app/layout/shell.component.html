@@ -1,0 +1,96 @@
+<a class="skip-link" href="#main-content">Aller au contenu</a>
+
+<div class="shell" [class.sidebar-open]="sidebarOpen()">
+  <aside class="sidebar" aria-label="Navigation principale">
+    <a routerLink="/app" class="brand">
+      <span class="brand-logo"><fa-icon icon="graduation-cap" /></span>
+      <span class="brand-name">Smart<strong>Campus</strong></span>
+    </a>
+
+    <nav class="nav">
+      @for (section of sections(); track section.title) {
+        <p class="nav-title">{{ section.title }}</p>
+        <ul>
+          @for (item of section.items; track item.label) {
+            <li>
+              <a
+                [routerLink]="item.route"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                class="nav-link"
+              >
+                <fa-icon [icon]="item.icon" />
+                <span>{{ item.label }}</span>
+                @if (item.route === '/app/notifications' && notifications.unread() > 0) {
+                  <span class="nav-count">{{ notifications.unread() }}</span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <fa-icon icon="building-columns" />
+      <span>Campus unique · Année en cours</span>
+    </div>
+  </aside>
+
+  <div class="backdrop" (click)="sidebarOpen.set(false)" aria-hidden="true"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="btn btn-ghost btn-icon menu-toggle" (click)="toggleSidebar()" aria-label="Ouvrir le menu">
+        <fa-icon icon="bars" />
+      </button>
+
+      <div class="spacer"></div>
+
+      <a
+        routerLink="/app/notifications"
+        class="btn btn-ghost btn-icon bell"
+        [attr.aria-label]="'Notifications : ' + notifications.unread() + ' non lue(s)'"
+      >
+        <fa-icon [icon]="['far', 'bell']" />
+        @if (notifications.unread() > 0) {
+          <span class="bell-count">{{ notifications.unread() > 99 ? '99+' : notifications.unread() }}</span>
+        }
+      </a>
+
+      <div class="user-menu">
+        <button
+          type="button"
+          class="user-trigger"
+          (click)="userMenuOpen.set(!userMenuOpen())"
+          [attr.aria-expanded]="userMenuOpen()"
+          aria-haspopup="menu"
+        >
+          <span class="avatar">{{ auth.initials() || '?' }}</span>
+          <span class="user-info">
+            <span class="user-name">{{ auth.displayName() }}</span>
+            <span class="user-role">{{ auth.role() | label: 'role' }}</span>
+          </span>
+          <fa-icon icon="chevron-down" class="chevron" />
+        </button>
+
+        @if (userMenuOpen()) {
+          <div class="dropdown-backdrop" (click)="userMenuOpen.set(false)"></div>
+          <div class="dropdown" role="menu">
+            <a routerLink="/app/profil" role="menuitem"><fa-icon icon="user" /> Mon profil</a>
+            <a [href]="auth.accountUrl()" target="_blank" rel="noopener" role="menuitem">
+              <fa-icon icon="key" /> Sécurité du compte
+            </a>
+            <button type="button" role="menuitem" class="danger" (click)="logout()">
+              <fa-icon icon="right-from-bracket" /> Se déconnecter
+            </button>
+          </div>
+        }
+      </div>
+    </header>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

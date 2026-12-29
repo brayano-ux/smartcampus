@@ -1,0 +1,95 @@
+<section class="welcome card">
+  <div>
+    <p class="date text-sm">{{ today | date: 'EEEE d MMMM y' }}</p>
+    <h1>{{ greeting() }}, {{ firstName() }} 👋</h1>
+    <p class="text-muted">
+      Bienvenue dans votre espace <strong>{{ auth.role() | label: 'role' }}</strong>.
+      @if (auth.me()?.matricule; as matricule) {
+        Matricule : <span class="mono fw-600">{{ matricule }}</span>
+      }
+    </p>
+  </div>
+  <div class="quick">
+    @for (q of quickLinks(); track q.route) {
+      <a [routerLink]="q.route" class="quick-link">
+        <fa-icon [icon]="q.icon" />
+        <span>{{ q.label }}</span>
+      </a>
+    }
+  </div>
+</section>
+
+@if (loading()) {
+  <app-loading label="Chargement du tableau de bord…" />
+} @else if (failed()) {
+  <div class="card">
+    <app-empty-state icon="triangle-exclamation" title="Tableau de bord indisponible" message="Impossible de charger vos indicateurs pour le moment.">
+      <button type="button" class="btn btn-secondary mt-1" (click)="load()"><fa-icon icon="rotate" /> Réessayer</button>
+    </app-empty-state>
+  </div>
+} @else if (data(); as d) {
+  @if (d.cards.length) {
+    <section class="grid cols-4 mb-2" aria-label="Indicateurs">
+      @for (c of d.cards; track c.key) {
+        <app-stat-card [label]="c.label" [value]="c.value" [icon]="$any(c.icon)" [tone]="toneOf(c.key)" />
+      }
+    </section>
+  }
+
+  <div class="grid cols-2">
+    <section class="card">
+      <div class="card-header">
+        <h2><span class="card-icon"><fa-icon icon="clock" /></span> Prochains cours</h2>
+        <a routerLink="/app/emploi-du-temps" class="btn btn-ghost btn-sm">Voir tout <fa-icon icon="arrow-right" /></a>
+      </div>
+      @if (d.nextSlots.length) {
+        <ul class="list">
+          @for (s of d.nextSlots; track s.id) {
+            <li class="slot">
+              <div class="slot-time">
+                <strong>{{ s.dayOfWeek | dayOfWeek: 'short' }}</strong>
+                <span>{{ s.startTime | hm }}</span>
+              </div>
+              <div class="slot-body">
+                <p class="fw-600">{{ s.courseCode }} — {{ s.courseTitle }}</p>
+                <p class="text-muted text-sm">
+                  <fa-icon icon="door-open" /> {{ s.roomCode }}
+                  @if (s.teacherName) {
+                    · <fa-icon icon="chalkboard-user" /> {{ s.teacherName }}
+                  }
+                  · {{ s.startTime | hm }}–{{ s.endTime | hm }}
+                </p>
+              </div>
+              <span class="badge">{{ s.sessionType }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-empty-state [icon]="['far', 'calendar']" title="Aucun cours à venir" message="Votre emploi du temps est vide pour le moment." />
+      }
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2><span class="card-icon"><fa-icon icon="bullhorn" /></span> Dernières annonces</h2>
+        <a routerLink="/app/annonces" class="btn btn-ghost btn-sm">Voir tout <fa-icon icon="arrow-right" /></a>
+      </div>
+      @if (d.latestAnnouncements.length) {
+        <ul class="list">
+          @for (a of d.latestAnnouncements; track a.id) {
+            <li>
+              <span class="avatar"><fa-icon [icon]="a.pinned ? 'thumbtack' : 'bullhorn'" /></span>
+              <div>
+                <p class="fw-600 ann-title">{{ a.title }}</p>
+                <p class="text-sm text-muted clamp">{{ a.content }}</p>
+                <p class="text-xs text-muted">{{ a.authorName }} · {{ a.publishedAt | date: 'd MMM y, HH:mm' }}</p>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-empty-state icon="bullhorn" title="Aucune annonce" message="Les annonces du campus apparaîtront ici." />
+      }
+    </section>
+  </div>
+}

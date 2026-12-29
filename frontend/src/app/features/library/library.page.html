@@ -1,0 +1,181 @@
+<app-page-header title="Bibliothèque" subtitle="Catalogue, emprunts et retours" icon="book-open">
+  @if (manager && tab() === 'catalog') {
+    <button type="button" class="btn btn-primary" (click)="openBook()"><fa-icon icon="plus" /> Ajouter un ouvrage</button>
+  }
+</app-page-header>
+
+<div class="tabs" role="tablist">
+  <button type="button" role="tab" [class.active]="tab() === 'catalog'" (click)="switchTab('catalog')"><fa-icon icon="book" /> Catalogue</button>
+  <button type="button" role="tab" [class.active]="tab() === 'mine'" (click)="switchTab('mine')"><fa-icon icon="book-bookmark" /> Mes emprunts</button>
+  @if (manager) {
+    <button type="button" role="tab" [class.active]="tab() === 'loans'" (click)="switchTab('loans')"><fa-icon icon="book-open-reader" /> Prêts en cours</button>
+  }
+</div>
+
+@switch (tab()) {
+  @case ('catalog') {
+    <div class="card mb-2">
+      <div class="input-icon">
+        <fa-icon icon="magnifying-glass" />
+        <input class="input" placeholder="Titre, auteur ou ISBN…" [ngModel]="search()" (ngModelChange)="onSearch($event)" aria-label="Rechercher un ouvrage" />
+      </div>
+    </div>
+
+    @if (loadingBooks()) {
+      <app-loading />
+    } @else if (!books()?.content?.length) {
+      <div class="card"><app-empty-state icon="book" title="Aucun ouvrage" message="Aucun ouvrage ne correspond à votre recherche." /></div>
+    } @else {
+      <div class="grid auto">
+        @for (b of books()!.content; track b.id) {
+          <article class="card book">
+            <div class="cover"><fa-icon icon="book" /></div>
+            <h3>{{ b.title }}</h3>
+            <p class="text-sm text-muted">{{ b.author }}{{ b.publicationYear ? ' · ' + b.publicationYear : '' }}</p>
+            @if (b.publisher) {
+              <p class="text-xs text-muted">{{ b.publisher }}</p>
+            }
+            @if (b.isbn) {
+              <p class="text-xs text-muted mono">ISBN {{ b.isbn }}</p>
+            }
+            <div class="row-between mt-1">
+              @if (b.copiesAvailable > 0) {
+                <span class="badge success">{{ b.copiesAvailable }} / {{ b.copiesTotal }} disponible(s)</span>
+              } @else {
+                <span class="badge danger">Indisponible</span>
+              }
+              @if (manager) {
+                <div class="row">
+                  <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="openBook(b)" aria-label="Modifier"><fa-icon icon="pen-to-square" /></button>
+                  <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" (click)="deleteBook(b)" aria-label="Supprimer"><fa-icon icon="trash" /></button>
+                </div>
+              }
+            </div>
+            @if (manager) {
+              <button type="button" class="btn btn-secondary btn-sm" [disabled]="b.copiesAvailable < 1" (click)="openLoan(b)">
+                <fa-icon icon="hand-holding" /> Prêter
+              </button>
+            }
+          </article>
+        }
+      </div>
+      <div class="card flush mt-2"><app-pagination [page]="books()" (pageChange)="loadBooks($event)" /></div>
+    }
+  }
+
+  @case ('mine') {
+    <section class="card flush">
+      @if (loadingLoans()) {
+        <app-loading />
+      } @else if (!myLoans().length) {
+        <app-empty-state icon="book-bookmark" title="Aucun emprunt" message="Vous n'avez aucun emprunt en cours ou passé." />
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Ouvrage</th><th>Emprunté le</th><th>À rendre le</th><th>Statut</th></tr></thead>
+            <tbody>
+              @for (l of myLoans(); track l.id) {
+                <tr>
+                  <td class="fw-600">{{ l.bookTitle }}</td>
+                  <td>{{ l.borrowedAt | date: 'd MMM y' }}</td>
+                  <td>{{ l.dueAt | date: 'd MMM y' }}</td>
+                  <td>
+                    @if (l.returnedAt) {
+                      <span class="badge neutral">Rendu le {{ l.returnedAt | date: 'd MMM' }}</span>
+                    } @else if (l.overdue) {
+                      <span class="badge danger"><fa-icon icon="triangle-exclamation" /> En retard</span>
+                    } @else {
+                      <span class="badge">En cours</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  @case ('loans') {
+    <section class="card flush">
+      @if (loadingLoans()) {
+        <app-loading />
+      } @else if (!activeLoans().length) {
+        <app-empty-state icon="book-open-reader" title="Aucun prêt en cours" />
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Ouvrage</th><th>Emprunteur</th><th>Emprunté le</th><th>À rendre le</th><th class="actions"></th></tr></thead>
+            <tbody>
+              @for (l of activeLoans(); track l.id) {
+                <tr>
+                  <td class="fw-600">{{ l.bookTitle }}</td>
+                  <td>{{ l.userName }}</td>
+                  <td>{{ l.borrowedAt | date: 'd MMM y' }}</td>
+                  <td>
+                    {{ l.dueAt | date: 'd MMM y' }}
+                    @if (l.overdue) {
+                      <span class="badge danger">En retard</span>
+                    }
+                  </td>
+                  <td class="actions">
+                    <button type="button" class="btn btn-success btn-sm" (click)="returnLoan(l)"><fa-icon icon="rotate-left" /> Retour</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+}
+
+<app-modal [open]="bookOpen()" [title]="editingBook() ? 'Modifier l\'ouvrage' : 'Nouvel ouvrage'" icon="book" size="lg" (closed)="bookOpen.set(false)">
+  <form id="book-form" [formGroup]="bookForm" (ngSubmit)="saveBook()" novalidate>
+    <div class="form-grid">
+      <div class="field full"><label for="b-title">Titre <span class="req">*</span></label><input id="b-title" class="input" formControlName="title" /><app-field-error [control]="bookForm.controls.title" /></div>
+      <div class="field"><label for="b-author">Auteur <span class="req">*</span></label><input id="b-author" class="input" formControlName="author" /><app-field-error [control]="bookForm.controls.author" /></div>
+      <div class="field"><label for="b-isbn">ISBN</label><input id="b-isbn" class="input" formControlName="isbn" /><app-field-error [control]="bookForm.controls.isbn" /></div>
+      <div class="field"><label for="b-pub">Éditeur</label><input id="b-pub" class="input" formControlName="publisher" /></div>
+      <div class="field"><label for="b-year">Année de publication</label><input id="b-year" type="number" class="input" formControlName="publicationYear" /><app-field-error [control]="bookForm.controls.publicationYear" /></div>
+      <div class="field"><label for="b-copies">Nombre d'exemplaires <span class="req">*</span></label><input id="b-copies" type="number" class="input" formControlName="copiesTotal" min="0" /><app-field-error [control]="bookForm.controls.copiesTotal" /></div>
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="bookOpen.set(false)">Annuler</button>
+    <button type="submit" form="book-form" class="btn btn-primary"><fa-icon icon="floppy-disk" /> Enregistrer</button>
+  </ng-container>
+</app-modal>
+
+<app-modal [open]="!!loanBook()" title="Nouveau prêt" icon="hand-holding" (closed)="loanBook.set(null)">
+  <p>Ouvrage : <strong>{{ loanBook()?.title }}</strong></p>
+  <div class="stack">
+    <div class="field">
+      <label for="borrower">Emprunteur <span class="req">*</span></label>
+      <div class="row">
+        <input id="borrower" class="input grow" placeholder="Nom, matricule…" [ngModel]="borrowerQuery()" (ngModelChange)="borrowerQuery.set($event)" (keydown.enter)="searchBorrowers()" />
+        <button type="button" class="btn btn-secondary" (click)="searchBorrowers()"><fa-icon icon="magnifying-glass" /> Chercher</button>
+      </div>
+    </div>
+    @if (borrowers().length) {
+      <ul class="list">
+        @for (b of borrowers(); track b.userId) {
+          <li>
+            <label class="checkbox"><input type="radio" name="borrower" [value]="b.userId" [(ngModel)]="borrowerId" /> {{ b.label }}</label>
+          </li>
+        }
+      </ul>
+    }
+    <div class="field">
+      <label for="due">À rendre le</label>
+      <input id="due" type="date" class="input" [(ngModel)]="dueAt" />
+      <span class="hint">Par défaut : 14 jours.</span>
+    </div>
+  </div>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="loanBook.set(null)">Annuler</button>
+    <button type="button" class="btn btn-primary" [disabled]="!borrowerId" (click)="createLoan()"><fa-icon icon="check" /> Enregistrer le prêt</button>
+  </ng-container>
+</app-modal>

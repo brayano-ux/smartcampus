@@ -1,0 +1,126 @@
+<header class="nav">
+  <div class="container nav-inner">
+    <a routerLink="/" class="brand">
+      <span class="brand-logo"><fa-icon icon="graduation-cap" /></span>
+      Smart<strong>Campus</strong>
+    </a>
+    <nav class="nav-actions">
+      @if (auth.authenticated()) {
+        <a routerLink="/app" class="btn btn-primary"><fa-icon icon="gauge" /> Mon espace</a>
+      } @else {
+        <a routerLink="/inscription" class="btn btn-ghost hide-sm"><fa-icon icon="user-plus" /> Pré-inscription</a>
+        <button type="button" class="btn btn-primary" (click)="login()">
+          <fa-icon icon="right-to-bracket" /> Se connecter
+        </button>
+      }
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-text">
+        <span class="eyebrow"><fa-icon icon="school" /> Plateforme officielle du campus</span>
+        <h1>Toute la vie universitaire, <span>au même endroit.</span></h1>
+        <p class="lead">
+          Inscriptions, emplois du temps, notes, absences, annonces, frais de scolarité et vie associative :
+          SmartCampus simplifie le quotidien des étudiants, des enseignants et de la scolarité.
+        </p>
+        <div class="hero-cta">
+          @if (auth.authenticated()) {
+            <a routerLink="/app" class="btn btn-primary btn-lg"><fa-icon icon="gauge" /> Accéder à mon espace</a>
+          } @else {
+            <button type="button" class="btn btn-primary btn-lg" (click)="login()">
+              <fa-icon icon="right-to-bracket" /> Se connecter
+            </button>
+            <a routerLink="/inscription" class="btn btn-secondary btn-lg">
+              <fa-icon icon="user-plus" /> Pré-inscription
+            </a>
+          }
+        </div>
+        <ul class="trust">
+          <li><fa-icon icon="shield-halved" /> Connexion sécurisée (SSO)</li>
+          <li><fa-icon icon="envelope" /> Alertes de connexion par e-mail</li>
+          <li><fa-icon icon="mobile-screen" /> Accessible sur mobile</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="mock card">
+          <div class="mock-head">
+            <span class="card-icon"><fa-icon icon="calendar-week" /></span>
+            <div>
+              <strong>Lundi</strong>
+              <p class="text-muted text-xs">Licence 1 — Génie logiciel</p>
+            </div>
+          </div>
+          <div class="slot cm"><span>08:00</span> Algorithmique · AMPHI-A</div>
+          <div class="slot td"><span>10:15</span> Mathématiques · Salle B12</div>
+          <div class="slot tp"><span>14:00</span> Programmation web · LABO-2</div>
+        </div>
+        <div class="mock card mock-small">
+          <span class="card-icon success"><fa-icon icon="chart-line" /></span>
+          <div>
+            <p class="text-muted text-xs">Moyenne générale</p>
+            <strong class="big">14,25 / 20</strong>
+          </div>
+        </div>
+        <div class="mock card mock-notif">
+          <fa-icon icon="bell" class="bell" />
+          <span class="text-sm">Nouvelle note publiée : <strong>CC1 Algorithmique</strong></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">Ce que SmartCampus vous apporte</h2>
+      <p class="section-sub">Des outils pensés pour un campus, du premier jour jusqu'au diplôme.</p>
+      <div class="features">
+        @for (f of features; track f.title) {
+          <article class="card hoverable feature">
+            <span class="card-icon"><fa-icon [icon]="f.icon" /></span>
+            <h3>{{ f.title }}</h3>
+            <p class="text-muted text-sm">{{ f.text }}</p>
+          </article>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="container">
+      <h2 class="section-title">Un espace pour chaque acteur</h2>
+      <div class="roles">
+        @for (r of roles; track r.title) {
+          <article class="role">
+            <span class="role-icon"><fa-icon [icon]="r.icon" /></span>
+            <div>
+              <h3>{{ r.title }}</h3>
+              <p class="text-muted text-sm">{{ r.text }}</p>
+            </div>
+          </article>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container cta card">
+      <div>
+        <h2>Nouveau bachelier ou étudiant ?</h2>
+        <p class="text-muted">Déposez votre pré-inscription en quelques minutes. La scolarité valide votre dossier et vous attribue votre matricule.</p>
+      </div>
+      <a routerLink="/inscription" class="btn btn-primary btn-lg"><fa-icon icon="paper-plane" /> Commencer ma pré-inscription</a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <span><fa-icon icon="graduation-cap" /> SmartCampus © {{ year }}</span>
+    <span class="text-muted">Gestion de la vie universitaire — un seul campus</span>
+  </div>
+</footer>

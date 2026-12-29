@@ -1,0 +1,49 @@
+{
+  "realm": "smartcampus",
+  "users": [
+    {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "username": "admin@smartcampus.local",
+      "email": "admin@smartcampus.local",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Admin",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "Admin@2026", "temporary": false }],
+      "realmRoles": ["ADMIN", "default-roles-smartcampus"]
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222222",
+      "username": "scolarite@smartcampus.local",
+      "email": "scolarite@smartcampus.local",
+      "emailVerified": true,
+      "firstName": "Samuel",
+      "lastName": "Scolarité",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "Scolarite@2026", "temporary": false }],
+      "realmRoles": ["SCOLARITE", "default-roles-smartcampus"]
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333333",
+      "username": "enseignant@smartcampus.local",
+      "email": "enseignant@smartcampus.local",
+      "emailVerified": true,
+      "firstName": "Emma",
+      "lastName": "Ngono",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "Enseignant@2026", "temporary": false }],
+      "realmRoles": ["ENSEIGNANT", "default-roles-smartcampus"]
+    },
+    {
+      "id": "44444444-4444-4444-4444-444444444444",
+      "username": "etudiant@smartcampus.local",
+      "email": "etudiant@smartcampus.local",
+      "emailVerified": true,
+      "firstName": "Eric",
+      "lastName": "Mbarga",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "Etudiant@2026", "temporary": false }],
+      "realmRoles": ["ETUDIANT", "default-roles-smartcampus"]
+    }
+  ]
+}

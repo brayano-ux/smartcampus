@@ -1,0 +1,126 @@
+<app-page-header title="Utilisateurs" subtitle="Comptes, rôles et accès à la plateforme" icon="users">
+  <button type="button" class="btn btn-primary" (click)="openCreate()"><fa-icon icon="user-plus" /> Nouvel utilisateur</button>
+</app-page-header>
+
+<section class="card mb-2">
+  <div class="filters" style="margin-bottom: 0">
+    <div class="field grow">
+      <label for="q">Rechercher</label>
+      <div class="input-icon">
+        <fa-icon icon="magnifying-glass" />
+        <input id="q" class="input" placeholder="Nom, prénom ou e-mail…" [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="role">Rôle</label>
+      <select id="role" class="select" [ngModel]="role()" (ngModelChange)="role.set($event); load()">
+        <option [ngValue]="null">Tous les rôles</option>
+        @for (r of roles; track r.value) {
+          <option [ngValue]="r.value">{{ r.label }}</option>
+        }
+      </select>
+    </div>
+  </div>
+</section>
+
+<section class="card flush">
+  @if (loading()) {
+    <app-loading />
+  } @else if (!page()?.content?.length) {
+    <app-empty-state icon="users" title="Aucun utilisateur" message="Aucun compte ne correspond à ces critères." />
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Utilisateur</th><th>Rôle</th><th>Téléphone</th><th>Créé le</th><th>Statut</th><th class="actions">Actions</th></tr>
+        </thead>
+        <tbody>
+          @for (u of page()!.content; track u.id) {
+            <tr>
+              <td>
+                <div class="row">
+                  <span class="avatar">{{ u.firstName[0] }}{{ u.lastName[0] }}</span>
+                  <span><span class="fw-600">{{ u.lastName }} {{ u.firstName }}</span><br /><span class="text-xs text-muted">{{ u.email }}</span></span>
+                </div>
+              </td>
+              <td><app-status-badge kind="role" [value]="u.role" /></td>
+              <td class="text-sm">{{ u.phone || '—' }}</td>
+              <td class="nowrap text-sm">{{ u.createdAt | date: 'd MMM y' }}</td>
+              <td>
+                @if (u.active) {
+                  <span class="badge success">Actif</span>
+                } @else {
+                  <span class="badge danger">Désactivé</span>
+                }
+              </td>
+              <td class="actions">
+                <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="openEdit(u)" aria-label="Modifier"><fa-icon icon="pen-to-square" /></button>
+                @if (u.active) {
+                  <button type="button" class="btn btn-danger btn-sm" (click)="toggleActive(u)"><fa-icon icon="user-slash" /> Désactiver</button>
+                } @else {
+                  <button type="button" class="btn btn-success btn-sm" (click)="toggleActive(u)"><fa-icon icon="user-check" /> Réactiver</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="page()" (pageChange)="load($event)" />
+  }
+</section>
+
+<app-modal [open]="createOpen()" title="Nouvel utilisateur" icon="user-plus" size="lg" (closed)="createOpen.set(false)">
+  <div class="alert mb-2">
+    <fa-icon icon="envelope" />
+    Un compte Keycloak est créé et l'utilisateur reçoit un e-mail pour définir son mot de passe. Les étudiants s'inscrivent eux-mêmes via la pré-inscription.
+  </div>
+  <form id="user-form" [formGroup]="form" (ngSubmit)="create()" novalidate>
+    <div class="form-grid">
+      <div class="field"><label for="u-ln">Nom <span class="req">*</span></label><input id="u-ln" class="input" formControlName="lastName" /><app-field-error [control]="form.controls.lastName" /></div>
+      <div class="field"><label for="u-fn">Prénom(s) <span class="req">*</span></label><input id="u-fn" class="input" formControlName="firstName" /><app-field-error [control]="form.controls.firstName" /></div>
+      <div class="field"><label for="u-email">E-mail <span class="req">*</span></label><input id="u-email" type="email" class="input" formControlName="email" /><app-field-error [control]="form.controls.email" /></div>
+      <div class="field"><label for="u-phone">Téléphone</label><input id="u-phone" class="input" formControlName="phone" /><app-field-error [control]="form.controls.phone" patternMessage="Numéro invalide." /></div>
+      <div class="field full">
+        <label for="u-role">Rôle <span class="req">*</span></label>
+        <select id="u-role" class="select" formControlName="role">
+          @for (r of staffRoles; track r.value) {
+            <option [value]="r.value">{{ r.label }}</option>
+          }
+        </select>
+      </div>
+
+      @if (form.controls.role.value === 'ENSEIGNANT') {
+        <div class="field"><label for="u-staff">Matricule enseignant <span class="req">*</span></label><input id="u-staff" class="input" formControlName="staffNumber" placeholder="ENS-0002" /><app-field-error [control]="form.controls.staffNumber" /></div>
+        <div class="field">
+          <label for="u-dep">Département <span class="req">*</span></label>
+          <select id="u-dep" class="select" formControlName="departmentId">
+            <option [ngValue]="null" disabled>Sélectionner…</option>
+            @for (d of departments(); track d.id) {
+              <option [ngValue]="d.id">{{ d.name }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.departmentId" />
+        </div>
+        <div class="field"><label for="u-grade">Grade</label><input id="u-grade" class="input" formControlName="grade" placeholder="Assistant, Chargé de cours…" /></div>
+        <div class="field"><label for="u-spec">Spécialité</label><input id="u-spec" class="input" formControlName="specialty" placeholder="Réseaux, IA…" /></div>
+      }
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="createOpen.set(false)">Annuler</button>
+    <button type="submit" form="user-form" class="btn btn-primary" [disabled]="saving()"><fa-icon icon="user-plus" /> Créer le compte</button>
+  </ng-container>
+</app-modal>
+
+<app-modal [open]="!!editing()" title="Modifier l'utilisateur" icon="user-gear" (closed)="editing.set(null)">
+  <form id="edit-user-form" [formGroup]="editForm" (ngSubmit)="saveEdit()" class="stack" novalidate>
+    <div class="field"><label for="e-ln">Nom <span class="req">*</span></label><input id="e-ln" class="input" formControlName="lastName" /><app-field-error [control]="editForm.controls.lastName" /></div>
+    <div class="field"><label for="e-fn">Prénom(s) <span class="req">*</span></label><input id="e-fn" class="input" formControlName="firstName" /><app-field-error [control]="editForm.controls.firstName" /></div>
+    <div class="field"><label for="e-ph">Téléphone</label><input id="e-ph" class="input" formControlName="phone" /><app-field-error [control]="editForm.controls.phone" patternMessage="Numéro invalide." /></div>
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="editing.set(null)">Annuler</button>
+    <button type="submit" form="edit-user-form" class="btn btn-primary"><fa-icon icon="floppy-disk" /> Enregistrer</button>
+  </ng-container>
+</app-modal>

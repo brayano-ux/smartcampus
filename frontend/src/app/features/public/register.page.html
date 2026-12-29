@@ -1,0 +1,203 @@
+<div class="page">
+  <header class="top">
+    <a routerLink="/" class="brand">
+      <span class="brand-logo"><fa-icon icon="graduation-cap" /></span>
+      Smart<strong>Campus</strong>
+    </a>
+    <a routerLink="/" class="btn btn-ghost"><fa-icon icon="arrow-left" /> Retour à l'accueil</a>
+  </header>
+
+  <main class="wrapper">
+    @if (registeredEmail(); as email) {
+      <section class="card success-card" role="status">
+        <span class="success-icon"><fa-icon icon="circle-check" /></span>
+        <h1>Pré-inscription envoyée !</h1>
+        <p>
+          Votre compte <strong>{{ email }}</strong> a été créé et votre dossier est <strong>en attente de validation</strong>
+          par la scolarité. Un e-mail de bienvenue vient de vous être envoyé.
+        </p>
+        <p class="text-muted text-sm">
+          Vous pouvez dès maintenant vous connecter pour suivre l'état de votre inscription. Votre matricule vous sera
+          attribué à la validation du dossier.
+        </p>
+        <div class="row center mt-2">
+          <button type="button" class="btn btn-primary btn-lg" (click)="login()">
+            <fa-icon icon="right-to-bracket" /> Se connecter
+          </button>
+          <a routerLink="/" class="btn btn-secondary btn-lg"><fa-icon icon="house" /> Accueil</a>
+        </div>
+      </section>
+    } @else {
+      <section class="intro">
+        <span class="card-icon big"><fa-icon icon="user-plus" /></span>
+        <div>
+          <h1>Pré-inscription en ligne</h1>
+          <p class="text-muted">
+            Remplissez ce formulaire pour créer votre compte étudiant. Votre dossier sera examiné par la scolarité.
+          </p>
+        </div>
+      </section>
+
+      <form class="card form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (formError()) {
+          <div class="alert danger mb-2" role="alert"><fa-icon icon="triangle-exclamation" /> {{ formError() }}</div>
+        }
+
+        <fieldset>
+          <legend><fa-icon icon="id-card" /> Identité</legend>
+          <div class="form-grid">
+            <div class="field">
+              <label for="lastName">Nom <span class="req">*</span></label>
+              <input id="lastName" class="input" formControlName="lastName" autocomplete="family-name" />
+              <app-field-error [control]="form.controls.lastName" />
+            </div>
+            <div class="field">
+              <label for="firstName">Prénom(s) <span class="req">*</span></label>
+              <input id="firstName" class="input" formControlName="firstName" autocomplete="given-name" />
+              <app-field-error [control]="form.controls.firstName" />
+            </div>
+            <div class="field">
+              <label for="birthDate">Date de naissance <span class="req">*</span></label>
+              <input id="birthDate" type="date" class="input" formControlName="birthDate" [max]="maxBirthDate" />
+              <app-field-error [control]="form.controls.birthDate" />
+            </div>
+            <div class="field">
+              <label for="birthPlace">Lieu de naissance <span class="req">*</span></label>
+              <input id="birthPlace" class="input" formControlName="birthPlace" />
+              <app-field-error [control]="form.controls.birthPlace" />
+            </div>
+            <div class="field">
+              <label for="gender">Sexe <span class="req">*</span></label>
+              <select id="gender" class="select" formControlName="gender">
+                <option value="" disabled>Sélectionner…</option>
+                <option value="M">Masculin</option>
+                <option value="F">Féminin</option>
+              </select>
+              <app-field-error [control]="form.controls.gender" />
+            </div>
+            <div class="field">
+              <label for="phone">Téléphone <span class="req">*</span></label>
+              <input id="phone" type="tel" class="input" formControlName="phone" placeholder="+237 6XX XX XX XX" autocomplete="tel" />
+              <app-field-error [control]="form.controls.phone" patternMessage="Numéro de téléphone invalide." />
+            </div>
+            <div class="field full">
+              <label for="address">Adresse <span class="req">*</span></label>
+              <input id="address" class="input" formControlName="address" placeholder="Quartier, ville" autocomplete="street-address" />
+              <app-field-error [control]="form.controls.address" />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend><fa-icon icon="graduation-cap" /> Formation souhaitée</legend>
+          @if (loadingPrograms()) {
+            <app-loading label="Chargement des filières…" />
+          } @else if (programsError()) {
+            <div class="alert danger">
+              <fa-icon icon="circle-xmark" />
+              <div>
+                {{ programsError() }}
+                <button type="button" class="btn btn-secondary btn-sm mt-1" (click)="loadPrograms()">
+                  <fa-icon icon="rotate" /> Réessayer
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="form-grid">
+              <div class="field">
+                <label for="programId">Filière <span class="req">*</span></label>
+                <select id="programId" class="select" formControlName="programId">
+                  <option [ngValue]="null" disabled>Sélectionner une filière…</option>
+                  @for (p of programs(); track p.id) {
+                    <option [ngValue]="p.id">{{ p.name }} ({{ p.departmentName }})</option>
+                  }
+                </select>
+                <app-field-error [control]="form.controls.programId" />
+              </div>
+              <div class="field">
+                <label for="levelId">Niveau <span class="req">*</span></label>
+                <select id="levelId" class="select" formControlName="levelId">
+                  <option [ngValue]="null" disabled>
+                    {{ form.controls.programId.value ? 'Sélectionner un niveau…' : "Choisissez d'abord une filière" }}
+                  </option>
+                  @for (l of levels(); track l.id) {
+                    <option [ngValue]="l.id">{{ l.name }}</option>
+                  }
+                </select>
+                <app-field-error [control]="form.controls.levelId" />
+              </div>
+            </div>
+          }
+        </fieldset>
+
+        <fieldset>
+          <legend><fa-icon icon="lock" /> Compte de connexion</legend>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="email">Adresse e-mail <span class="req">*</span></label>
+              <div class="input-icon">
+                <fa-icon icon="envelope" />
+                <input id="email" type="email" class="input" formControlName="email" autocomplete="email" />
+              </div>
+              <span class="hint">Elle servira d'identifiant de connexion.</span>
+              <app-field-error [control]="form.controls.email" />
+            </div>
+            <div class="field">
+              <label for="password">Mot de passe <span class="req">*</span></label>
+              <div class="password">
+                <input
+                  id="password"
+                  class="input"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  formControlName="password"
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-icon toggle"
+                  (click)="showPassword.set(!showPassword())"
+                  [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+                >
+                  <fa-icon [icon]="showPassword() ? 'eye' : ['far', 'eye']" />
+                </button>
+              </div>
+              <ul class="rules">
+                @for (r of passwordRules(); track r.label) {
+                  <li [class.ok]="r.ok"><fa-icon [icon]="r.ok ? 'circle-check' : ['far', 'circle-check']" /> {{ r.label }}</li>
+                }
+              </ul>
+            </div>
+            <div class="field">
+              <label for="confirmPassword">Confirmer le mot de passe <span class="req">*</span></label>
+              <input
+                id="confirmPassword"
+                class="input"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="confirmPassword"
+                autocomplete="new-password"
+              />
+              <app-field-error [control]="form.controls.confirmPassword" />
+            </div>
+          </div>
+        </fieldset>
+
+        <label class="checkbox terms">
+          <input type="checkbox" formControlName="acceptTerms" />
+          J'atteste l'exactitude des informations fournies et j'accepte leur traitement par le service de la scolarité.
+        </label>
+        <app-field-error [control]="form.controls.acceptTerms" />
+
+        <div class="form-actions">
+          <a routerLink="/" class="btn btn-secondary">Annuler</a>
+          <button type="submit" class="btn btn-primary btn-lg" [disabled]="submitting()">
+            <fa-icon [icon]="submitting() ? 'spinner' : 'paper-plane'" [animation]="submitting() ? 'spin' : undefined" />
+            {{ submitting() ? 'Envoi en cours…' : 'Envoyer ma pré-inscription' }}
+          </button>
+        </div>
+        <p class="text-sm text-muted text-center mt-2">
+          Déjà inscrit ? <a href="" (click)="$event.preventDefault(); login()">Se connecter</a>
+        </p>
+      </form>
+    }
+  </main>
+</div>

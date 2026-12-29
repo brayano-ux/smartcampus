@@ -1,0 +1,203 @@
+<app-page-header title="Paiements" subtitle="Frais de scolarité et encaissements" icon="money-bill-wave">
+  @if (tab() === 'fees') {
+    <button type="button" class="btn btn-primary" (click)="openFee()"><fa-icon icon="plus" /> Nouveaux frais</button>
+  }
+</app-page-header>
+
+<div class="tabs" role="tablist">
+  <button type="button" role="tab" [class.active]="tab() === 'payments'" (click)="switchTab('payments')">
+    <fa-icon icon="coins" /> Encaissements
+  </button>
+  <button type="button" role="tab" [class.active]="tab() === 'fees'" (click)="switchTab('fees')">
+    <fa-icon icon="receipt" /> Grille des frais
+  </button>
+</div>
+
+<section class="card mb-2">
+  <div class="filters" style="margin-bottom: 0">
+    <div class="field">
+      <label for="year">Année académique</label>
+      <select id="year" class="select" [ngModel]="yearId()" (ngModelChange)="yearId.set($event); onFilter()">
+        <option [ngValue]="null">Toutes</option>
+        @for (y of years(); track y.id) {
+          <option [ngValue]="y.id">{{ y.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field grow">
+      <label for="level">Niveau</label>
+      <select id="level" class="select" [ngModel]="levelId()" (ngModelChange)="levelId.set($event); onFilter()">
+        <option [ngValue]="null">Tous les niveaux</option>
+        @for (l of levels(); track l.id) {
+          <option [ngValue]="l.id">{{ l.programName }} — {{ l.name }}</option>
+        }
+      </select>
+    </div>
+  </div>
+</section>
+
+@if (tab() === 'payments') {
+  <div class="grid cols-2" style="align-items: start">
+    <section class="card flush">
+      <div class="card-header"><h2><span class="card-icon"><fa-icon icon="user-graduate" /></span> Inscriptions validées</h2></div>
+      @if (loadingEnrollments()) {
+        <app-loading />
+      } @else if (!enrollmentPage()?.content?.length) {
+        <app-empty-state icon="user-graduate" title="Aucune inscription validée" />
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <tbody>
+              @for (e of enrollmentPage()!.content; track e.id) {
+                <tr [class.selected]="selected()?.id === e.id">
+                  <td>
+                    <span class="fw-600">{{ e.studentName }}</span><br />
+                    <span class="mono text-xs text-muted">{{ e.matricule }}</span> · <span class="text-xs text-muted">{{ e.levelName }}</span>
+                  </td>
+                  <td class="actions">
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="select(e)"><fa-icon icon="eye" /> Détail</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pagination [page]="enrollmentPage()" (pageChange)="loadEnrollments($event)" />
+      }
+    </section>
+
+    <section class="card">
+      @if (selected(); as e) {
+        <div class="card-header">
+          <h2><span class="card-icon"><fa-icon icon="wallet" /></span> {{ e.studentName }}</h2>
+          <button type="button" class="btn btn-primary btn-sm" (click)="openPayment()"><fa-icon icon="plus" /> Paiement</button>
+        </div>
+        <p class="text-sm text-muted">{{ e.levelName }} · {{ e.academicYearLabel }}</p>
+        <div class="grid cols-3 mb-2 mini">
+          <div><span class="text-xs text-muted">Dû</span><br /><strong>{{ due() | money }}</strong></div>
+          <div><span class="text-xs text-muted">Payé</span><br /><strong class="text-success">{{ paid() | money }}</strong></div>
+          <div><span class="text-xs text-muted">Solde</span><br /><strong [class.text-danger]="due() - paid() > 0">{{ due() - paid() | money }}</strong></div>
+        </div>
+        @if (loadingPayments()) {
+          <app-loading />
+        } @else if (!payments().length) {
+          <app-empty-state icon="coins" title="Aucun paiement" message="Enregistrez le premier versement de cet étudiant." />
+        } @else {
+          <table class="table">
+            <thead><tr><th>Date</th><th>Mode</th><th>Référence</th><th class="text-right">Montant</th></tr></thead>
+            <tbody>
+              @for (p of payments(); track p.id) {
+                <tr>
+                  <td class="nowrap">{{ p.paidAt | date: 'd MMM y' }}</td>
+                  <td>{{ p.method | label: 'paymentMethod' }}</td>
+                  <td class="mono text-xs">{{ p.reference || '—' }}</td>
+                  <td class="text-right fw-600">{{ p.amount | money }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      } @else {
+        <app-empty-state icon="hand-pointer" title="Sélectionnez une inscription" message="Choisissez un étudiant pour consulter ou enregistrer ses paiements." />
+      }
+    </section>
+  </div>
+} @else {
+  <section class="card flush">
+    @if (loadingFees()) {
+      <app-loading />
+    } @else if (!fees().length) {
+      <app-empty-state icon="receipt" title="Aucun frais défini" message="Définissez les frais de scolarité par niveau et par année.">
+        <button type="button" class="btn btn-primary mt-1" (click)="openFee()"><fa-icon icon="plus" /> Nouveaux frais</button>
+      </app-empty-state>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Libellé</th><th>Niveau</th><th>Année</th><th class="text-right">Montant</th><th class="actions">Actions</th></tr></thead>
+          <tbody>
+            @for (f of fees(); track f.id) {
+              <tr>
+                <td class="fw-600">{{ f.label }}</td>
+                <td>{{ f.levelName || '—' }}</td>
+                <td>{{ f.academicYearLabel || '—' }}</td>
+                <td class="text-right fw-600">{{ f.amount | money: f.currency }}</td>
+                <td class="actions">
+                  <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="openFee(f)" aria-label="Modifier"><fa-icon icon="pen-to-square" /></button>
+                  <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" (click)="deleteFee(f)" aria-label="Supprimer"><fa-icon icon="trash" /></button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}
+
+<app-modal [open]="paymentOpen()" title="Enregistrer un paiement" icon="money-bill-wave" size="sm" (closed)="paymentOpen.set(false)">
+  <form id="pay-form" [formGroup]="paymentForm" (ngSubmit)="savePayment()" class="stack" novalidate>
+    <div class="field">
+      <label for="p-amount">Montant (FCFA) <span class="req">*</span></label>
+      <input id="p-amount" type="number" class="input" formControlName="amount" min="1" step="500" />
+      <app-field-error [control]="paymentForm.controls.amount" />
+    </div>
+    <div class="field">
+      <label for="p-method">Mode de paiement <span class="req">*</span></label>
+      <select id="p-method" class="select" formControlName="method">
+        @for (m of methods; track m.value) {
+          <option [value]="m.value">{{ m.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="p-ref">Référence (reçu / transaction)</label>
+      <input id="p-ref" class="input" formControlName="reference" placeholder="REC-2026-0001" />
+      <app-field-error [control]="paymentForm.controls.reference" />
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="paymentOpen.set(false)">Annuler</button>
+    <button type="submit" form="pay-form" class="btn btn-primary" [disabled]="savingPayment()"><fa-icon icon="floppy-disk" /> Enregistrer</button>
+  </ng-container>
+</app-modal>
+
+<app-modal [open]="feeOpen()" [title]="editingFee() ? 'Modifier les frais' : 'Nouveaux frais'" icon="receipt" (closed)="feeOpen.set(false)">
+  <form id="fee-form" [formGroup]="feeForm" (ngSubmit)="saveFee()" novalidate>
+    <div class="form-grid">
+      <div class="field full">
+        <label for="f-label">Libellé <span class="req">*</span></label>
+        <input id="f-label" class="input" formControlName="label" placeholder="Frais de scolarité" />
+        <app-field-error [control]="feeForm.controls.label" />
+      </div>
+      <div class="field">
+        <label for="f-amount">Montant (FCFA) <span class="req">*</span></label>
+        <input id="f-amount" type="number" class="input" formControlName="amount" min="0" step="500" />
+        <app-field-error [control]="feeForm.controls.amount" />
+      </div>
+      <div class="field">
+        <label for="f-year">Année <span class="req">*</span></label>
+        <select id="f-year" class="select" formControlName="academicYearId">
+          <option [ngValue]="null" disabled>Sélectionner…</option>
+          @for (y of years(); track y.id) {
+            <option [ngValue]="y.id">{{ y.label }}</option>
+          }
+        </select>
+        <app-field-error [control]="feeForm.controls.academicYearId" />
+      </div>
+      <div class="field full">
+        <label for="f-level">Niveau <span class="req">*</span></label>
+        <select id="f-level" class="select" formControlName="levelId">
+          <option [ngValue]="null" disabled>Sélectionner…</option>
+          @for (l of levels(); track l.id) {
+            <option [ngValue]="l.id">{{ l.programName }} — {{ l.name }}</option>
+          }
+        </select>
+        <app-field-error [control]="feeForm.controls.levelId" />
+      </div>
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="feeOpen.set(false)">Annuler</button>
+    <button type="submit" form="fee-form" class="btn btn-primary"><fa-icon icon="floppy-disk" /> Enregistrer</button>
+  </ng-container>
+</app-modal>

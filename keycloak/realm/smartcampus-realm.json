@@ -1,0 +1,118 @@
+{
+  "realm": "smartcampus",
+  "displayName": "SmartCampus",
+  "enabled": true,
+  "sslRequired": "external",
+
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "verifyEmail": false,
+  "rememberMe": false,
+  "editUsernameAllowed": false,
+
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "en"],
+  "defaultLocale": "fr",
+
+  "accessTokenLifespan": 900,
+  "accessTokenLifespanForImplicitFlow": 900,
+  "ssoSessionIdleTimeout": 2592000,
+  "ssoSessionMaxLifespan": 2592000,
+  "clientSessionIdleTimeout": 0,
+  "clientSessionMaxLifespan": 0,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "actionTokenGeneratedByAdminLifespan": 86400,
+
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+
+  "passwordPolicy": "length(8) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and notEmail(undefined) and passwordHistory(3)",
+
+  "smtpServer": {
+    "host": "smtp-relay.brevo.com",
+    "port": "587",
+    "starttls": "true",
+    "ssl": "false",
+    "auth": "true",
+    "from": "${BREVO_SENDER_EMAIL:no-reply@smartcampus.local}",
+    "fromDisplayName": "SmartCampus",
+    "user": "${BREVO_SMTP_LOGIN:}",
+    "password": "${BREVO_SMTP_PASSWORD:}"
+  },
+
+  "roles": {
+    "realm": [
+      { "name": "ADMIN",      "description": "Administrateur de la plateforme" },
+      { "name": "SCOLARITE",  "description": "Service de la scolarité" },
+      { "name": "ENSEIGNANT", "description": "Enseignant" },
+      { "name": "ETUDIANT",   "description": "Étudiant" }
+    ]
+  },
+
+  "clients": [
+    {
+      "clientId": "smartcampus-frontend",
+      "name": "SmartCampus — Application web Angular",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "${FRONTEND_URL:http://localhost:4200}",
+      "baseUrl": "/",
+      "redirectUris": ["${FRONTEND_URL:http://localhost:4200}/*", "http://localhost:4200/*"],
+      "webOrigins": ["${FRONTEND_URL:http://localhost:4200}", "http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${FRONTEND_URL:http://localhost:4200}/*##http://localhost:4200/*"
+      },
+      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "basic", "email"]
+    },
+    {
+      "clientId": "smartcampus-backend",
+      "name": "SmartCampus — API Spring Boot (compte de service)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_BACKEND_CLIENT_SECRET:dev-backend-secret-change-me}",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "smartcampus-postman",
+      "name": "SmartCampus — Tests Postman (Authorization Code + PKCE)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["https://oauth.pstmn.io/v1/callback"],
+      "webOrigins": ["+"],
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "basic", "email"]
+    }
+  ],
+
+  "users": [
+    {
+      "username": "service-account-smartcampus-backend",
+      "enabled": true,
+      "serviceAccountClientId": "smartcampus-backend",
+      "clientRoles": {
+        "realm-management": ["manage-users", "view-users", "query-users", "view-realm"]
+      }
+    }
+  ]
+}
