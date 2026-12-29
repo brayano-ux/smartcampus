@@ -4,8 +4,8 @@ Plateforme web de **gestion de la vie universitaire** pour un campus : inscripti
 
 | Couche | Technologie | Hébergement |
 |---|---|---|
-| Frontend | Angular 21 · Font Awesome · thème bleu clair / blanc | **Vercel** |
-| Backend | Spring Boot 3 · Java 21 · Maven · Flyway | **Render** (Docker) |
+| Frontend | Angular 21 · Font Awesome · thème bleu clair / blanc | **Render** — même service que l'API |
+| Backend | Spring Boot 3 · Java 21 · Maven · Flyway | **Render** (Docker, image unique avec le frontend) |
 | Authentification | **Keycloak 26** (OpenID Connect + PKCE) | **Render** (Docker) |
 | Base de données | PostgreSQL 17 | **Neon** |
 | E-mails | **Brevo** (API transactionnelle + SMTP pour Keycloak) | — |
@@ -15,9 +15,9 @@ Plateforme web de **gestion de la vie universitaire** pour un campus : inscripti
 
 ```mermaid
 flowchart LR
-    U([Navigateur]) -->|HTTPS| V[Angular<br/>Vercel]
-    V -->|OIDC + PKCE| K[Keycloak<br/>Render]
-    V -->|REST + JWT| A[API Spring Boot<br/>Render]
+    U([Navigateur]) -->|HTTPS /| A[Service smartcampus<br/>Angular + API Spring Boot<br/>Render]
+    U -->|OIDC + PKCE| K[Keycloak<br/>Render]
+    U -->|REST /api + JWT| A
     A -->|JWKS| K
     A -->|Admin API| K
     A -->|JDBC| N[(Neon<br/>base smartcampus)]
@@ -101,19 +101,24 @@ cd frontend; npm install; npm start
 1. Créer un projet Neon, puis **deux bases** : `smartcampus` et `keycloak`.
 2. Récupérer l'hôte, l'utilisateur et le mot de passe. URL JDBC : `jdbc:postgresql://<hôte>.neon.tech/<base>?sslmode=require` (utiliser l'hôte **sans** `-pooler` pour Flyway et Keycloak).
 
-### 2. Render (Keycloak + API)
-1. *New › Blueprint* → choisir ce dépôt : `render.yaml` crée `smartcampus-auth` et `smartcampus-api`.
-2. Renseigner les variables demandées (voir les commentaires dans `render.yaml`).
-3. Recopier la valeur générée de `KC_BACKEND_CLIENT_SECRET` (service auth) dans `KEYCLOAK_BACKEND_CLIENT_SECRET` (service API).
-4. Le schéma est créé automatiquement par Flyway au premier démarrage de l'API.
+### 2. Render (Keycloak + application)
+Le frontend et l'API sont dans **un seul service** : le `Dockerfile` racine construit Angular, l'embarque dans le jar
+Spring Boot, et Spring Boot sert l'application sur `/` et l'API sur `/api` (même origine, donc pas de CORS à gérer).
+
+1. *New › Blueprint* → choisir ce dépôt : `render.yaml` crée `smartcampus-auth` (Keycloak) et `smartcampus` (application + API).
+2. Renseigner les variables demandées (voir les commentaires dans `render.yaml`) :
+   - service `smartcampus` : `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` (Neon, base `smartcampus`),
+     `KEYCLOAK_SERVER_URL` = `https://smartcampus-auth.onrender.com` (aussi utilisée au build du frontend),
+     `KEYCLOAK_ISSUER_URI` = `https://smartcampus-auth.onrender.com/realms/smartcampus`,
+     `FRONTEND_URL` et `CORS_ALLOWED_ORIGINS` = l'URL du service, ex. `https://smartcampus.onrender.com` ;
+   - service `smartcampus-auth` : `FRONTEND_URL` = cette même URL (redirections de connexion autorisées).
+3. Recopier la valeur générée de `KC_BACKEND_CLIENT_SECRET` (service auth) dans `KEYCLOAK_BACKEND_CLIENT_SECRET` (service `smartcampus`).
+4. Le schéma est créé automatiquement par Flyway au premier démarrage.
 5. Créer le premier administrateur dans la console Keycloak (*Users › Add user*), lui donner le rôle `ADMIN` et un mot de passe.
 
-### 3. Vercel (frontend)
-1. *Add New › Project* → ce dépôt, **Root Directory** : `frontend`.
-2. Variables : `API_URL` (`https://smartcampus-api.onrender.com/api`), `KEYCLOAK_URL` (`https://smartcampus-auth.onrender.com`), `KEYCLOAK_REALM` (`smartcampus`), `KEYCLOAK_CLIENT_ID` (`smartcampus-frontend`).
-3. Reporter l'URL Vercel finale dans `FRONTEND_URL` et `CORS_ALLOWED_ORIGINS` sur Render.
+> Si l'URL de Keycloak change, redéployer le service `smartcampus` : elle est intégrée au build du frontend.
 
-### 4. Brevo
+### 3. Brevo
 1. Valider un expéditeur (*Senders, Domains & Dedicated IPs*). Idéalement, authentifier le domaine (SPF/DKIM).
 2. Créer une **clé API v3** → `BREVO_API_KEY` (API).
 3. Récupérer les identifiants **SMTP** → `BREVO_SMTP_LOGIN` / `BREVO_SMTP_PASSWORD` (Keycloak, pour « mot de passe oublié »).
@@ -136,7 +141,7 @@ cd frontend; npm install; npm start
 
 ## Sécurité
 
-- Le dépôt est **public** : aucun secret n'y figure (`.env` ignoré ; secrets dans Render et Vercel).
+- Le dépôt est **public** : aucun secret n'y figure (`.env` ignoré ; secrets dans Render).
 - Authentification déléguée à Keycloak : aucun mot de passe dans la base de l'application.
 - Protection contre le brute force (5 essais), politique de mot de passe forte, PKCE, rotation des refresh tokens.
 - Contrôle d'accès par rôle côté API (`@PreAuthorize`) **et** côté interface (guards Angular).

@@ -4,7 +4,7 @@
 
 | Branche | Rôle | Règle |
 |---|---|---|
-| `main` | Production (déployée automatiquement sur Vercel / Render) | Protégée : merge **uniquement** depuis `develop` via PR |
+| `main` | Production (déployée automatiquement sur Render) | Protégée : merge **uniquement** depuis `develop` via PR |
 | `develop` | Intégration | Protégée : PR + 1 revue + CI verte |
 | `feature/<sujet>` | Une fonctionnalité | Créée depuis `develop` |
 | `fix/<sujet>` | Correction | Créée depuis `develop` (ou `main` si urgence → `hotfix/`) |
@@ -40,7 +40,7 @@ Types : `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `style`, `perf`.
 
 ## 5. Sécurité : le dépôt est PUBLIC
 
-- Aucun secret dans le code : utiliser `.env` (ignoré par Git) et les variables Render / Vercel.
+- Aucun secret dans le code : utiliser `.env` (ignoré par Git) et les variables Render.
 - Si un secret est commité par erreur : le **révoquer immédiatement** (Brevo, Neon, Keycloak), puis le retirer de l'historique.
 - Activer sur GitHub : *Settings › Code security* → **Secret scanning** et **Push protection**.
 
@@ -57,6 +57,6 @@ Types : `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `style`, `perf`.
 |---|---|
 | Membre 1 | Backend : sécurité Keycloak, utilisateurs, inscriptions, e-mails Brevo |
 | Membre 2 | Backend + BD : académique, emploi du temps, notes, absences, migrations |
-| Membre 3 | Frontend Angular : design, écrans, intégration API ; déploiement Vercel |
+| Membre 3 | Frontend Angular : design, écrans, intégration API ; build du frontend dans l'image Render |
 
 Chacun relit les PR des autres : c'est la meilleure façon de connaître tout le projet.

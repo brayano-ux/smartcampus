@@ -10,7 +10,7 @@ notes, absences, annonces, frais, réclamations, documents, événements, clubs 
 | Icônes | Font Awesome 7 via `@fortawesome/angular-fontawesome` 4 (solid + regular) |
 | Styles | SCSS, design system maison (variables CSS) — bleu clair `#4FA9E8` et blanc |
 | Tests | Vitest + jsdom (`ng test`) |
-| Hébergement | Vercel (statique) · Docker/nginx en local |
+| Hébergement | Render, servi par Spring Boot dans le même service que l'API (`Dockerfile` racine, `API_URL=/api`) · Docker/nginx en local |
 
 ## Démarrage en local
 
@@ -55,7 +55,9 @@ npm start            # http://localhost:4200
 | `KEYCLOAK_REALM` | `smartcampus` | `smartcampus` |
 | `KEYCLOAK_CLIENT_ID` | `smartcampus-frontend` | `smartcampus-frontend` |
 
-### Déploiement Vercel
+### Déploiement Vercel (alternative, non utilisée par défaut)
+
+> Par défaut, le frontend est déployé avec l'API dans le service Render `smartcampus` (voir le README racine).
 
 1. *Import Project* → dépôt GitHub → **Root Directory : `frontend`**.
 2. `vercel.json` fournit déjà : `npm ci`, `npm run build:vercel`, sortie `dist/smartcampus-web/browser`,

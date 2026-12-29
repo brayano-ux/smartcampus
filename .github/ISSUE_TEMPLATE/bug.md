@@ -13,5 +13,5 @@ labels: bug
 ### Résultat attendu / obtenu
 
 ### Environnement
-- [ ] Local (docker compose)  - [ ] Production (Vercel / Render)
+- [ ] Local (docker compose)  - [ ] Production (Render)
 - Rôle connecté :

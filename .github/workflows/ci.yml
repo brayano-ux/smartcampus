@@ -53,7 +53,9 @@ jobs:
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v4
-      - name: Image API
+      - name: Image Render (frontend + API, Dockerfile racine)
+        run: docker build -t smartcampus:ci .
+      - name: Image API seule (docker compose local)
         run: docker build -f backend/Dockerfile -t smartcampus-api:ci .
       - name: Image Keycloak
         run: docker build -t smartcampus-keycloak:ci ./keycloak

@@ -1,0 +1,21 @@
+# Contexte de build Docker à la racine (Dockerfile unique + backend/Dockerfile)
+# Secrets : jamais dans une image
+.env
+.env.*
+!.env.example
+
+# Dépendances et builds locaux (réinstallés / reconstruits dans l'image)
+**/node_modules
+**/dist
+**/target
+**/.angular
+backend/src/main/resources/static
+
+# Outils et dépôt
+.git
+.github
+.vscode
+.claude
+**/*.log
+postman
+docs

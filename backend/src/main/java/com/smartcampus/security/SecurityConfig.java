@@ -3,6 +3,7 @@ package com.smartcampus.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartcampus.config.AppProperties;
 import com.smartcampus.config.KeycloakProperties;
+import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -17,11 +18,16 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-/** API sans état protégée par les jetons Keycloak (resource server OAuth2). */
+/**
+ * API sans état protégée par les jetons Keycloak (resource server OAuth2).
+ * Le même service sert aussi le frontend Angular : tout ce qui n'est pas /api ni /actuator est public
+ * (fichiers statiques de la SPA), l'API reste entièrement protégée.
+ */
 @Configuration
 @EnableMethodSecurity
 @EnableConfigurationProperties({AppProperties.class, KeycloakProperties.class})
@@ -33,7 +39,9 @@ public class SecurityConfig {
     };
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper,
+                                                   KeycloakProperties keycloak) throws Exception {
+        String keycloakOrigin = origin(keycloak.effectiveIssuerUri());
         http
             .csrf(AbstractHttpConfigurer::disable)
             .cors(cors -> { })
@@ -44,7 +52,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(PUBLIC_PATHS).permitAll()
-                .anyRequest().authenticated())
+                .requestMatchers("/api/**", "/actuator/**").authenticated()
+                .anyRequest().permitAll())
             .oauth2ResourceServer(oauth -> oauth
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(new KeycloakJwtAuthenticationConverter()))
                 .authenticationEntryPoint(ProblemDetailSecurityHandlers.entryPoint(objectMapper))
@@ -53,9 +62,21 @@ public class SecurityConfig {
                 .authenticationEntryPoint(ProblemDetailSecurityHandlers.entryPoint(objectMapper))
                 .accessDeniedHandler(ProblemDetailSecurityHandlers.accessDeniedHandler(objectMapper)))
             .headers(h -> h
-                .contentSecurityPolicy(csp -> csp.policyDirectives(
-                    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-                        + "script-src 'self' 'unsafe-inline'; frame-ancestors 'none'"))
+                // La SPA appelle Keycloak (jetons) et l'ouvre en iframe (silent-check-sso) : seule cette origine
+                // est autorisée en plus du service lui-même. Polices : Google Fonts (Inter).
+                .contentSecurityPolicy(csp -> csp.policyDirectives(String.join("; ",
+                    "default-src 'self'",
+                    "script-src 'self' 'unsafe-inline'",
+                    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+                    "font-src 'self' data: https://fonts.gstatic.com",
+                    "img-src 'self' data:",
+                    "connect-src 'self' " + keycloakOrigin,
+                    "frame-src 'self' " + keycloakOrigin,
+                    "frame-ancestors 'self'",
+                    "base-uri 'self'",
+                    "object-src 'none'")))
+                .frameOptions(frame -> frame.sameOrigin())
+                .referrerPolicy(r -> r.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000)));
         return http.build();
     }
@@ -69,6 +90,12 @@ public class SecurityConfig {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(keycloak.effectiveJwkSetUri()).build();
         decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(keycloak.effectiveIssuerUri()));
         return decoder;
+    }
+
+    /** Origine (schéma://hôte[:port]) d'une URL, ex. https://smartcampus-auth.onrender.com. */
+    static String origin(String url) {
+        URI uri = URI.create(url);
+        return uri.getScheme() + "://" + uri.getHost() + (uri.getPort() > 0 ? ":" + uri.getPort() : "");
     }
 
     @Bean

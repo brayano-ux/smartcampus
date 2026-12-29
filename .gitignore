@@ -34,3 +34,6 @@ npm-debug.log*
 !.vscode/settings.json
 .DS_Store
 Thumbs.db
+
+# Build Angular embarqué dans le jar par le Dockerfile racine (jamais commité)
+backend/src/main/resources/static/

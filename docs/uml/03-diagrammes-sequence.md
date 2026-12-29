@@ -8,7 +8,7 @@ Les trois scénarios les plus critiques du MVP.
 sequenceDiagram
     autonumber
     actor U as Utilisateur
-    participant F as Frontend Angular (Vercel)
+    participant F as Frontend Angular (Render)
     participant K as Keycloak (Render)
     participant B as API Spring Boot (Render)
     participant DB as PostgreSQL (Neon)

@@ -1,6 +1,6 @@
 # SmartCampus — Contrat d'API REST
 
-- Base : `http://localhost:8080/api` (local) · `https://<smartcampus-api>.onrender.com/api` (prod)
+- Base : `http://localhost:8080/api` (local) · `https://smartcampus.onrender.com/api` (prod, même service que le frontend)
 - Format : JSON, dates ISO-8601 (`2026-10-01`, `2026-10-01T08:00:00Z`), heures `HH:mm`.
 - Authentification : `Authorization: Bearer <access_token Keycloak>` sauf `/api/public/**` et `/actuator/health`.
 - Documentation interactive : `/swagger-ui.html` (OpenAPI : `/v3/api-docs`).

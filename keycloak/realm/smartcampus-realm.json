@@ -69,11 +69,11 @@
       "serviceAccountsEnabled": false,
       "rootUrl": "${FRONTEND_URL:http://localhost:4200}",
       "baseUrl": "/",
-      "redirectUris": ["${FRONTEND_URL:http://localhost:4200}/*", "http://localhost:4200/*"],
-      "webOrigins": ["${FRONTEND_URL:http://localhost:4200}", "http://localhost:4200"],
+      "redirectUris": ["${FRONTEND_URL:http://localhost:4200}/*", "http://localhost:4200/*", "http://localhost:8080/*"],
+      "webOrigins": ["${FRONTEND_URL:http://localhost:4200}", "http://localhost:4200", "http://localhost:8080"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "${FRONTEND_URL:http://localhost:4200}/*##http://localhost:4200/*"
+        "post.logout.redirect.uris": "${FRONTEND_URL:http://localhost:4200}/*##http://localhost:4200/*##http://localhost:8080/*"
       },
       "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "basic", "email"]
     },
